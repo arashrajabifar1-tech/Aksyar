@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="عکس‌یار ۱.۴.۰؛ برش هوشمند و فشرده‌سازی گروهی عکس‌ها، مستقیماً در مرورگر.">
+  <title>عکس‌یار ۱.۴.۰</title>
+  <style>
+    :root{color-scheme:dark light}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#101827;color:#f7f8fc;font-family:Tahoma,Arial,sans-serif}
+    main{width:min(100%,520px);padding:30px;border:1px solid #334155;border-radius:22px;background:#182235;box-shadow:0 18px 60px #0004;text-align:center}
+    .mark{font-size:38px;margin-bottom:8px}
+    h1{font-size:24px;margin:0 0 12px}
+    p{line-height:1.9;color:#cbd5e1}
+    .spin{width:26px;height:26px;margin:20px auto;border:3px solid #64748b;border-top-color:#eabf65;border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #error{display:none;color:#fecaca;white-space:pre-wrap;overflow-wrap:anywhere}
+    a{color:#f5cf7b}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">✦</div>
+    <h1>عکس‌یار ۱.۴.۰</h1>
+    <p id="status">در حال آماده‌سازی نسخهٔ اصلی برنامه…</p>
+    <div class="spin" id="spinner" role="status" aria-label="در حال بارگذاری"></div>
+    <p id="error"></p>
+    <noscript>برای اجرای عکس‌یار، جاوااسکریپت مرورگر باید فعال باشد.</noscript>
+  </main>
+  <script>
+  (async function () {
+    const status = document.getElementById("status");
+    const errorBox = document.getElementById("error");
+    const spinner = document.getElementById("spinner");
+    try {
+      const expectedLengths = [4500,4500,4500,4500,4500,4500,4500,4112];
+      const parts = await Promise.all(expectedLengths.map(async (length, index) => {
+        const response = await fetch("./source/payload-" + index + ".txt", { cache: "force-cache" });
+        if (!response.ok) throw new Error("دریافت بخش " + (index + 1) + " منبع برنامه ناموفق بود (HTTP " + response.status + ").");
+        const value = (await response.text()).trim();
+        if (value.length !== length) throw new Error("اندازهٔ بخش " + (index + 1) + " با مقدار مورد انتظار برابر نیست.");
+        return value;
+      }));
+      const encoded = parts.join("");
+      if (encoded.length !== 35612) throw new Error("کنترل کامل‌بودن منبع ناموفق بود.");
+      if (typeof DecompressionStream !== "function") {
+        throw new Error("این مرورگر از بازکردن نسخهٔ فشرده پشتیبانی نمی‌کند. لطفاً از نسخهٔ جدید Chrome، Firefox یا Safari استفاده کن.");
+      }
+      status.textContent = "منبع کامل دریافت شد؛ در حال بازکردن برنامه…";
+      const binary = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+      const stream = new Blob([binary]).stream().pipeThrough(new DecompressionStream("gzip"));
+      const html = await new Response(stream).text();
+      if (!html.includes("عکس‌یار") || !html.toLowerCase().includes("<html")) {
+        throw new Error("محتوای بازسازی‌شده معتبر به نظر نمی‌رسد.");
+      }
+      document.open();
+      document.write(html);
+      document.close();
+    } catch (error) {
+      spinner.style.display = "none";
+      status.textContent = "بارگذاری برنامه کامل نشد.";
+      errorBox.style.display = "block";
+      errorBox.textContent = error && error.message ? error.message : String(error);
+    }
+  })();
+  </script>
+</body>
+</html>
